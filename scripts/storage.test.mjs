@@ -60,11 +60,18 @@ test("local login, throttling, backup validation and concurrent-write protection
   };
   await saveDashboard(sample, 0);
   await assert.rejects(saveDashboard(sample, 0), /Another tab/);
-  const backup = new File([JSON.stringify(sample)], "backup.json");
+  const { data } = await getDashboard();
+  assert.deepEqual(data, { ...sample, version: 5, journal: {} });
+  data.journal["2031-02-01"] = {
+    note: "Walked home.\nSaw a fox.",
+    rating: 5,
+    tasks: [{ id: "book", name: "Return book", done: true }],
+  };
+  const backup = new File([JSON.stringify(data)], "backup.json");
   const restored = await readFile(backup);
   await saveDashboard(restored, 1);
   await assert.rejects(readFile(new File(["{}"], "bad.json")), /not a valid/);
-  assert.deepEqual(await getDashboard(), { data: sample, revision: 2 });
+  assert.deepEqual(await getDashboard(), { data, revision: 2 });
   let redirect;
   globalThis.location = {
     replace: (path) => {

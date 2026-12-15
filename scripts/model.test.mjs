@@ -5,6 +5,7 @@ import {
   monthlyExpenses,
   goalProgress,
   habitCounts,
+  journalWeek,
   complete,
   futureAwake,
   previous,
@@ -81,7 +82,7 @@ test("streak uses each day's recorded denominator, allowing an unfinished today"
 });
 test("invalid backups fail before replacing any records", () => {
   assert.equal(schema.safeParse(sample).success, true);
-  assert.equal(schema.safeParse({ ...sample, version: 5 }).success, false);
+  assert.equal(schema.safeParse({ ...sample, version: 6 }).success, false);
   assert.equal(
     schema.safeParse({
       ...sample,
@@ -98,7 +99,7 @@ test("invalid backups fail before replacing any records", () => {
   );
 });
 
-test("old records acquire empty expenses and purchase savings on read", () => {
+test("old records acquire an empty journal, expenses and purchase savings on read", () => {
   const legacyGoal = {
     id: "ride",
     name: "Transport",
@@ -107,8 +108,44 @@ test("old records acquire empty expenses and purchase savings on read", () => {
     done: false,
   };
   const data = schema.parse({ ...sample, goals: [legacyGoal] });
+  assert.deepEqual(data.journal, {});
   assert.deepEqual(data.expenses, []);
   assert.equal(data.goals[0].saved, 0);
+});
+test("weekly ratings skip missing days and count only completed one-off tasks", () => {
+  const task = { id: "a", name: "Post letter", done: true };
+  const entry = { note: "A quiet day.", tasks: [task] };
+  const { journal } = schema.parse({
+    ...sample,
+    journal: {
+      "2032-02-23": { ...entry, rating: 5 },
+      "2032-02-24": { ...entry, rating: 1 },
+      "2032-02-29": entry,
+      "2032-03-01": { ...entry, rating: 4, tasks: [{ ...task, done: false }] },
+      "2032-03-02": { ...entry, rating: 5 },
+    },
+  });
+  const week = journalWeek(journal, "2032-03-01");
+  assert.equal(week.days.length, 7);
+  assert.equal(week.days[0], "2032-02-24");
+  assert.equal(week.days[6], "2032-03-01");
+  assert.equal(week.rated, 2);
+  assert.equal(week.average, 2.5);
+  assert.equal(week.completed, 2);
+  assert.equal(journalWeek({}, "2032-03-01").average, null);
+});
+test("journal backups validate dates, ratings, notes and daily tasks", () => {
+  const task = { id: "a", name: "Post letter", done: true };
+  const valid = (fields, date = "2031-02-01") =>
+    schema.safeParse({
+      ...sample,
+      journal: { [date]: { note: "", tasks: [], ...fields } },
+    }).success;
+  assert.equal(valid({}, "2031-02-30"), false);
+  for (const rating of [0, 1.5, 6]) assert.equal(valid({ rating }), false);
+  assert.equal(valid({ note: "x".repeat(10001) }), false);
+  assert.equal(valid({ tasks: [task, task] }), false);
+  assert.equal(valid({ tasks: [{ ...task, name: "  " }] }), false);
 });
 test("monthly expenses group by local date and keep paise precision", () => {
   const expenses = [

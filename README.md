@@ -1,6 +1,6 @@
 # Daymark
 
-A single-user dashboard for a birthday countdown, net worth in INR, savings goals, monthly expenses, and daily routines. The dashboard and its update pages require a browser session. Next.js exports every route to ordinary files in `out/`. Authentication, editing, charting, and the optional Three.js scene run in the browser. [Next.js static export guide](https://nextjs.org/docs/app/guides/static-exports)
+A single-user dashboard for a birthday countdown, net worth in INR, savings goals, monthly expenses, habits and a daily journal. The dashboard and its update pages require a browser session. Next.js exports every route to ordinary files in `out/`. Authentication, editing, charting, and the optional Three.js scene run in the browser. [Next.js static export guide](https://nextjs.org/docs/app/guides/static-exports)
 
 ## Run locally
 
@@ -17,17 +17,20 @@ Open `http://localhost:3000/`. Leave `NEXT_PUBLIC_BASE_PATH` empty for this URL.
 
 ## Homepage and spending
 
-Open `/` to sign in. Each dashboard route renders an empty body until the browser verifies a session. Signed-out visits redirect to `/login/`. The homepage shows the birthday countdown first, followed by goals, the habit checklist and this month's spending.
+Open `/` to sign in. Each dashboard route renders an empty body until the browser verifies a session. Signed-out visits redirect to `/login/`. The homepage shows the birthday countdown first, followed by goals, today's journal summary, the habit checklist and this month's spending.
 
 | Update page | What you can change |
 | --- | --- |
 | `/countdown/` | Target birthday, age, sleep and wake times. Local mode also provides JSON export and import here. |
 | `/net-worth/` | Gold holdings and price, cash balances, other assets and liabilities. |
 | `/goals/` | Savings targets, vehicle money already set aside and acquisition status. |
+| `/journal/` | Write a reflection, rate the day, track one-off tasks and review completed habits. |
 | `/habits/` | Daily checkmarks, task names, time estimates and order. |
 | `/expenses/` | Add, edit or delete dated expenses and browse monthly totals. |
 
 The main goal tracks net worth, including liquid savings and the value of 22K gold. Its card shows the gold weight, dated rate and value, alongside liquid savings and the liquid-only gap to the same target. Each vehicle card tracks money set aside and whether the vehicle has been acquired. The remaining amounts stop at zero.
+
+Rate today from the homepage or open the journal to choose a past date. Select a rating again to clear it. The seven-day chart averages only rated days. Select a bar to review or edit that date. Tasks stay on the day you add them and have no effect on habit streaks. Journal entries are included in plaintext JSON backups.
 
 Checking a habit records one completion for that task on the device's local date. The tracker shows today's percentage, completions per habit and an all-time total. Unticking reverses today's check. A new day starts with empty checkboxes. Earlier dates retain their original task counts, including completed tasks later removed from the list.
 
@@ -140,7 +143,7 @@ For passcode-only login, supply just the passcode on stdin. Keep the raw seed an
 | Path | Contents |
 | --- | --- |
 | app/ | Dashboard, login, shared layout and Tailwind styles |
-| components/ | Overview, wealth, goals, expenses, routine, editor forms and lazy-loaded coin |
+| components/ | Overview, wealth, goals, journal, expenses, routine, editor forms and lazy-loaded coin |
 | lib/auth.ts | Browser session, password grant, Web Crypto and asset path helper |
 | lib/storage.ts | Shared getDashboard / saveDashboard interface and backup validation |
 | lib/model.ts | Data schema, sleep calculations, net worth and streaks |

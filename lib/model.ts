@@ -21,7 +21,7 @@ const unique = (rows: { id: string }[]) =>
   new Set(rows.map((row) => row.id)).size === rows.length;
 export const schema = z
   .object({
-    version: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
+    version: z.literal([1, 2, 3, 4, 5]),
     settings: z
       .object({
         birthday: day,
@@ -51,6 +51,16 @@ export const schema = z
       .default([]),
     goals: z.array(goals).refine(unique),
     tasks: z.array(tasks).refine(unique),
+    journal: z
+      .record(
+        day,
+        z.object({
+          rating: z.number().int().min(1).max(5).optional(),
+          note: z.string().max(10000),
+          tasks: z.array(named.extend({ done: z.boolean() })).refine(unique),
+        })
+      )
+      .default({}),
     snapshots: z.record(day, z.number()),
     logs: z.record(
       day,
@@ -83,7 +93,7 @@ export const schema = z
         }
       }
     }
-    return { ...data, version: 4 as const };
+    return { ...data, version: 5 as const };
   });
 export type Data = z.infer<typeof schema>;
 export type Update = (edit: (data: Data) => void) => Promise<boolean>;
@@ -149,6 +159,22 @@ export function previous(date: string, days = 1) {
   const d = new Date(date + "T12:00:00");
   d.setDate(d.getDate() - days);
   return dateKey(d);
+}
+export function journalWeek(journal: Data["journal"], end: string) {
+  const days = Array.from({ length: 7 }, (_, i) => previous(end, 6 - i));
+  let sum = 0,
+    rated = 0,
+    completed = 0;
+  for (const day of days) {
+    const entry = journal[day];
+    if (!entry) continue;
+    if (entry.rating) {
+      sum += entry.rating;
+      rated++;
+    }
+    completed += entry.tasks.filter((task) => task.done).length;
+  }
+  return { days, rated, average: rated ? sum / rated : null, completed };
 }
 export function streak(data: Data, today: string) {
   let date = complete(data, today) === 1 ? today : previous(today);

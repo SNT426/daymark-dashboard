@@ -15,10 +15,33 @@ export function Editor({
   useEffect(() => {
     const d = ref.current!;
     d.showModal();
-    return () => d.close();
+    const draft = d.querySelector("textarea");
+    const warn = (event: BeforeUnloadEvent) => {
+      if (draft && draft.value !== draft.defaultValue) event.preventDefault();
+    };
+    if (draft) window.addEventListener("beforeunload", warn);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      d.close();
+    };
   }, []);
+  function cancel() {
+    const draft = ref.current?.querySelector("textarea");
+    if (
+      !draft ||
+      draft.value === draft.defaultValue ||
+      confirm("Discard unsaved changes?")
+    )
+      close();
+  }
   return (
-    <dialog ref={ref} onCancel={close}>
+    <dialog
+      ref={ref}
+      onCancel={(event) => {
+        event.preventDefault();
+        cancel();
+      }}
+    >
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -30,7 +53,7 @@ export function Editor({
           <button
             className="small"
             type="button"
-            onClick={close}
+            onClick={cancel}
             aria-label="Close dialog"
           >
             ×

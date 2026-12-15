@@ -5,6 +5,7 @@ import { Overview } from "./Overview";
 import { Expenses } from "./Expenses";
 import { Field, str, num } from "./Editor";
 import { Goals } from "./Goals";
+import { Journal } from "./Journal";
 import { Routine } from "./Routine";
 import { Wealth } from "./Wealth";
 import { latestGoldQuote } from "../lib/gold";
@@ -36,6 +37,7 @@ export type Section =
   | "countdown"
   | "net-worth"
   | "goals"
+  | "journal"
   | "habits"
   | "expenses";
 export default function Dashboard({ section = "home" }: { section?: Section }) {
@@ -271,6 +273,14 @@ export default function Dashboard({ section = "home" }: { section?: Section }) {
               <a className="section-link" href={assetPath("/net-worth/")}>
                 Manage assets and liabilities
               </a>
+            )}
+            {(home || section === "journal") && (
+              <Journal
+                data={data}
+                today={today}
+                update={update}
+                compact={home}
+              />
             )}
             {(home || section === "habits") && (
               <Routine
