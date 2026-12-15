@@ -61,7 +61,7 @@ test("local login, throttling, backup validation and concurrent-write protection
   await saveDashboard(sample, 0);
   await assert.rejects(saveDashboard(sample, 0), /Another tab/);
   const { data } = await getDashboard();
-  assert.deepEqual(data, { ...sample, version: 5, journal: {} });
+  assert.deepEqual(data, { ...sample, version: 6, journal: {} });
   data.journal["2031-02-01"] = {
     note: "Walked home.\nSaw a fox.",
     rating: 5,

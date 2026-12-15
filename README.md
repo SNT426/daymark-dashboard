@@ -34,7 +34,7 @@ Rate today from the homepage or open the journal to choose a past date. Select a
 
 Checking a habit records one completion for that task on the device's local date. The tracker shows today's percentage, completions per habit and an all-time total. Unticking reverses today's check. A new day starts with empty checkboxes. Earlier dates retain their original task counts, including completed tasks later removed from the list.
 
-Expenses are grouped by the entered date. Update account balances on the net worth page when reconciling spending.
+Expenses are grouped by the entered date. New expenses reduce liquid savings and net worth immediately, across all months. Editing or deleting an expense adjusts the deduction. Older expenses have deductions off to avoid double counting. Enable **Deduct from liquid savings** when editing any older expense you want included. Enter asset balances before these deductions.
 
 ## Private starting data
 

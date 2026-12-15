@@ -1,19 +1,20 @@
 "use client";
 import { useState } from "react";
-import { money, monthlyExpenses, type Data, type Update } from "../lib/model";
+import { dateKey, money, monthlyExpenses, snapshot, totals, type Data, type Update } from "../lib/model";
 import { Editor, Field, num, str } from "./Editor";
 
 export function Expenses({
-  expenses,
+  data,
   today,
   update,
 }: {
-  expenses: Data["expenses"];
+  data: Data;
   today: string;
   update?: Update;
 }) {
   const [selectedMonth, setMonth] = useState("");
   const [edit, setEdit] = useState<string | null>(null);
+  const { expenses } = data;
   const month = selectedMonth || today.slice(0, 7);
   const { rows, total } = monthlyExpenses(expenses, month);
   const item = expenses.find((row) => row.id === edit);
@@ -29,6 +30,10 @@ export function Expenses({
         <div>
           <small>Total spent</small>
           <strong className="total">{money(total)}</strong>
+        </div>
+        <div>
+          <small>Liquid savings remaining</small>
+          <strong className="total">{money(totals(data).liquid)}</strong>
         </div>
         <label>
           Month
@@ -46,7 +51,7 @@ export function Expenses({
         <div className="list-row" key={row.id}>
           <span>
             {row.name}
-            <small>{row.date}</small>
+            <small>{row.date} · {row.deduct ? "Deducted from savings" : "No deduction"}</small>
           </span>
           <b>{money(row.amount)}</b>
           {update && (
@@ -69,6 +74,7 @@ export function Expenses({
               name: str(form, "name"),
               date: str(form, "date"),
               amount: num(form, "amount"),
+              deduct: form.has("deduct"),
             };
             const saved = await update((data) => {
               if (item)
@@ -76,6 +82,7 @@ export function Expenses({
                   data.expenses.findIndex((row) => row.id === item.id)
                 ] = expense;
               else data.expenses.push(expense);
+              snapshot(data, dateKey());
             });
             if (saved) setMonth(expense.date.slice(0, 7));
             return saved;
@@ -101,6 +108,10 @@ export function Expenses({
               item?.date || (today.startsWith(month) ? today : month + "-01")
             }
           />
+          <label className="check">
+            <input type="checkbox" name="deduct" defaultChecked={item?.deduct ?? true} />
+            Deduct from liquid savings
+          </label>
           {item && (
             <button
               type="button"
@@ -112,6 +123,7 @@ export function Expenses({
                     data.expenses = data.expenses.filter(
                       (row) => row.id !== item.id
                     );
+                    snapshot(data, dateKey());
                   }))
                 )
                   setEdit(null);

@@ -33,6 +33,7 @@ const sample = {
     updated: null,
   },
   entries: [],
+  expenses: [],
   goals: [],
   tasks: [],
   logs: {},
@@ -82,7 +83,7 @@ test("streak uses each day's recorded denominator, allowing an unfinished today"
 });
 test("invalid backups fail before replacing any records", () => {
   assert.equal(schema.safeParse(sample).success, true);
-  assert.equal(schema.safeParse({ ...sample, version: 6 }).success, false);
+  assert.equal(schema.safeParse({ ...sample, version: 7 }).success, false);
   assert.equal(
     schema.safeParse({
       ...sample,
@@ -252,4 +253,19 @@ test("habit completions accumulate per task and date, including retired tasks", 
   assert.equal(habitCounts(logs).byTask.get("a"), 2);
   logs["2031-02-02"].checked = [];
   assert.equal(habitCounts(logs).total, 2);
+});
+
+test("expenses adjust savings and net worth once across months, edits and deletion", () => {
+  const old = { id: "old", date: "2030-12-01", amount: 40, name: "Taxi" };
+  const data = schema.parse({ ...sample, version: 5, expenses: [old] });
+  assert.equal(totals(data).liquid, 150);
+  data.expenses.push({ ...old, id: "new", date: "2031-01-01", amount: 10.15, deduct: true });
+  assert.deepEqual(totals(schema.parse(data)), { liquid: 139.85, gold: 75, net: 214.85 });
+  data.expenses[1].amount = 12.25;
+  snapshot(data, "2031-02-01");
+  assert.equal(data.snapshots["2031-02-01"], 212.75);
+  data.expenses[0].deduct = true;
+  assert.equal(totals(data).liquid, 97.75);
+  data.expenses.pop();
+  assert.equal(totals(data).liquid, 110);
 });

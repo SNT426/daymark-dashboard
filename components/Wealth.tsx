@@ -73,7 +73,7 @@ const assets = {
   chain: "22K chain (grams)",
   price: "22K gold price per gram (₹)",
   deposit: "Cash deposit (₹)",
-  savings: "Cash savings (₹)",
+  savings: "Cash savings before expense deductions (₹)",
 } as const;
 export function Wealth({ data, update }: { data: Data; update: Update }) {
   const [edit, setEdit] = useState<string | null>(null);

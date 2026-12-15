@@ -292,7 +292,7 @@ export default function Dashboard({ section = "home" }: { section?: Section }) {
             )}
             {section === "expenses" && (
               <Expenses
-                expenses={data.expenses}
+                data={data}
                 today={today}
                 update={update}
               />

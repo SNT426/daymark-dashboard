@@ -21,7 +21,7 @@ const unique = (rows: { id: string }[]) =>
   new Set(rows.map((row) => row.id)).size === rows.length;
 export const schema = z
   .object({
-    version: z.literal([1, 2, 3, 4, 5]),
+    version: z.literal([1, 2, 3, 4, 5, 6]),
     settings: z
       .object({
         birthday: day,
@@ -45,7 +45,12 @@ export const schema = z
     entries: z.array(entries).refine(unique),
     expenses: z
       .array(
-        named.extend({ amount: number.positive().multipleOf(0.01), date: day })
+        named.extend({
+          amount: number.positive().multipleOf(0.01),
+          date: day,
+          // Older expenses may already have been reconciled manually.
+          deduct: z.boolean().default(false),
+        })
       )
       .refine(unique)
       .default([]),
@@ -93,7 +98,7 @@ export const schema = z
         }
       }
     }
-    return { ...data, version: 5 as const };
+    return { ...data, version: 6 as const };
   });
 export type Data = z.infer<typeof schema>;
 export type Update = (edit: (data: Data) => void) => Promise<boolean>;
@@ -120,6 +125,8 @@ export function totals(data: Data) {
     if (e.type === "liquid") liquid += e.amount;
     else other += e.type === "liability" ? -e.amount : e.amount;
   }
+  const spent = expensePaise(data.expenses.filter((row) => row.deduct));
+  liquid = (Math.round(liquid * 100) - spent) / 100;
   return { gold, liquid, net: gold + liquid + other };
 }
 export function awakeSeconds(date: Date, settings: Data["settings"]) {
@@ -193,11 +200,14 @@ export function monthlyExpenses(expenses: Data["expenses"], month: string) {
   const rows = expenses
     .filter((row) => row.date.slice(0, 7) === month)
     .sort((a, b) => b.date.localeCompare(a.date));
-  const paise = rows.reduce(
+  return { rows, total: expensePaise(rows) / 100 };
+}
+
+function expensePaise(rows: Data["expenses"]) {
+  return rows.reduce(
     (sum, row) => sum + Math.round(row.amount * 100),
     0
   );
-  return { rows, total: paise / 100 };
 }
 
 export function goalProgress(
